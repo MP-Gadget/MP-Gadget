@@ -137,6 +137,19 @@ petaio_is_nfs(const char * path)
 #endif
 }
 
+/* Collective: rank 0 checks whether OutputDir is on NFS and broadcasts the result.*/
+int
+petaio_output_is_nfs(const char * OutputDir)
+{
+    int ThisTask;
+    MPI_Comm_rank(MPI_COMM_WORLD, &ThisTask);
+    int isnfs = 0;
+    if(ThisTask == 0 && OutputDir)
+        isnfs = petaio_is_nfs(OutputDir);
+    MPI_Bcast(&isnfs, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    return isnfs;
+}
+
 /* these are only used in reading in */
 void petaio_init(const char * OutputDir) {
     /* Smaller files will do aggregated IO.*/
@@ -152,13 +165,7 @@ void petaio_init(const char * OutputDir) {
 
     /* Concurrent writes from multiple processes to NFS are slow and can corrupt files,
      * so use a single writer if the output directory is on NFS.*/
-    int ThisTask;
-    MPI_Comm_rank(MPI_COMM_WORLD, &ThisTask);
-    int isnfs = 0;
-    if(ThisTask == 0 && OutputDir)
-        isnfs = petaio_is_nfs(OutputDir);
-    MPI_Bcast(&isnfs, 1, MPI_INT, 0, MPI_COMM_WORLD);
-    if(isnfs) {
+    if(petaio_output_is_nfs(OutputDir)) {
         message(0, "OutputDir %s is on an NFS filesystem: setting NumWriters = 1 (was %d).\n", OutputDir, IO.NumWriters);
         IO.NumWriters = 1;
         IO.MinNumWriters = 1;
