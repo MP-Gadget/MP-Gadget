@@ -76,7 +76,8 @@ void destroy_io_blocks(struct IOTable * IOTable);
 
 void set_petaio_params(ParameterSet *ps);
 int GetUsePeculiarVelocity(void);
-void petaio_init();
+/* Initialise IO. If OutputDir is on NFS, NumWriters is set to 1.*/
+void petaio_init(const char * OutputDir);
 void petaio_alloc_buffer(BigArray * array, IOTableEntry * ent, int64_t npartLocal);
 void petaio_build_buffer(BigArray * array, IOTableEntry * ent, const int * selection, const int NumSelection, struct particle_data * Parts, struct slots_manager_type * SlotsManager, struct conversions * conv);
 void petaio_readout_buffer(BigArray * array, IOTableEntry * ent, struct conversions * conv, struct part_manager_type * PartManager, struct slots_manager_type * SlotsManager);

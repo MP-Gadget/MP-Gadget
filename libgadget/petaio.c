@@ -6,6 +6,10 @@
 #include <string.h>
 #include <stdarg.h>
 #include <omp.h>
+#include <errno.h>
+#ifdef __linux__
+#include <sys/vfs.h>
+#endif
 
 #include <bigfile-mpi.h>
 
@@ -89,8 +93,52 @@ int GetUsePeculiarVelocity(void)
 static void petaio_write_header(BigFile * bf, const double atime, const int64_t * NTotal, const Cosmology * CP, const struct header_data * data);
 static void petaio_read_header_internal(BigFile * bf, Cosmology * CP, struct header_data * data);
 
+/* Magic number for NFS from linux/magic.h. Defined here to avoid depending on kernel headers.*/
+#define PETAIO_NFS_SUPER_MAGIC 0x6969
+
+/* Returns 1 if path is on an NFS filesystem, 0 otherwise (or if this cannot be determined).
+ * If path does not exist yet (eg, the OutputDir has not been created), its parent
+ * directory is checked instead (the current directory for a bare name like "out").
+ * Only implemented on Linux.*/
+static int
+petaio_is_nfs(const char * path)
+{
+#ifdef __linux__
+    struct statfs st;
+    if(statfs(path, &st) == 0)
+        return st.f_type == PETAIO_NFS_SUPER_MAGIC;
+    if(errno != ENOENT)
+        return 0;
+
+    /* Path does not exist: try its parent directory.*/
+    char * dir = fastpm_strdup(path);
+    /* Strip trailing slashes so "a/b/" has parent "a".*/
+    size_t len = strlen(dir);
+    while(len > 1 && dir[len-1] == '/')
+        dir[--len] = '\0';
+    char * slash = strrchr(dir, '/');
+    const char * parent = dir;
+    if(!slash)
+        /* Parent of "out" is the current directory.*/
+        parent = ".";
+    else {
+        /* Parent of "/a" is "/".*/
+        if(slash == dir)
+            slash++;
+        *slash = '\0';
+    }
+    int isnfs = 0;
+    if(statfs(parent, &st) == 0)
+        isnfs = (st.f_type == PETAIO_NFS_SUPER_MAGIC);
+    myfree(dir);
+    return isnfs;
+#else
+    return 0;
+#endif
+}
+
 /* these are only used in reading in */
-void petaio_init(void) {
+void petaio_init(const char * OutputDir) {
     /* Smaller files will do aggregated IO.*/
     if(IO.EnableAggregatedIO) {
         message(0, "Aggregated IO is enabled\n");
@@ -101,6 +149,20 @@ void petaio_init(void) {
     }
     if(IO.NumWriters == 0)
         MPI_Comm_size(MPI_COMM_WORLD, &IO.NumWriters);
+
+    /* Concurrent writes from multiple processes to NFS are slow and can corrupt files,
+     * so use a single writer if the output directory is on NFS.*/
+    int ThisTask;
+    MPI_Comm_rank(MPI_COMM_WORLD, &ThisTask);
+    int isnfs = 0;
+    if(ThisTask == 0 && OutputDir)
+        isnfs = petaio_is_nfs(OutputDir);
+    MPI_Bcast(&isnfs, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    if(isnfs) {
+        message(0, "OutputDir %s is on an NFS filesystem: setting NumWriters = 1 (was %d).\n", OutputDir, IO.NumWriters);
+        IO.NumWriters = 1;
+        IO.MinNumWriters = 1;
+    }
 }
 
 /* Build a list of the first particle of each type on the current processor.
