@@ -203,7 +203,7 @@ inttime_t
 begrun(const int RestartSnapNum, struct header_data * head)
 {
     petapm_module_init(omp_get_max_threads());
-    petaio_init();
+    petaio_init(All.OutputDir);
     walltime_init(&Clocks);
 
     *head = petaio_read_header(RestartSnapNum, All.OutputDir, &All.CP);

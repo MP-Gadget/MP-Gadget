@@ -11,6 +11,7 @@
 #include <libgadget/walltime.h>
 #include <libgadget/physconst.h>
 #include <libgadget/petapm.h>
+#include <libgadget/petaio.h>
 #include <libgadget/utils.h>
 #include <libgadget/partmanager.h>
 #include <libgadget/utils/unitsystem.h>
@@ -44,6 +45,13 @@ int main(int argc, char **argv)
   mymalloc_init(MaxMemSizePerNode);
 
   init_endrun(ShowBacktrace);
+
+  /* Concurrent writes from multiple processes to NFS are slow and can corrupt files,
+   * so use a single writer if the output directory is on NFS.*/
+  if(petaio_output_is_nfs(All2.OutputDir)) {
+      message(0, "OutputDir %s is on an NFS filesystem: setting NumWriters = 1 (was %d).\n", All2.OutputDir, All2.NumWriters);
+      All2.NumWriters = 1;
+  }
 
   struct ClockTable Clocks;
   walltime_init(&Clocks);
