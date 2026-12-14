@@ -76,7 +76,11 @@ void destroy_io_blocks(struct IOTable * IOTable);
 
 void set_petaio_params(ParameterSet *ps);
 int GetUsePeculiarVelocity(void);
-void petaio_init();
+/* Returns 1 if OutputDir (or its parent, if OutputDir does not yet exist) is on NFS.
+ * Collective: must be called by all ranks of MPI_COMM_WORLD.*/
+int petaio_output_is_nfs(const char * OutputDir);
+/* Initialise IO. If OutputDir is on NFS, NumWriters is set to 1.*/
+void petaio_init(const char * OutputDir);
 void petaio_alloc_buffer(BigArray * array, IOTableEntry * ent, int64_t npartLocal);
 void petaio_build_buffer(BigArray * array, IOTableEntry * ent, const int * selection, const int NumSelection, struct particle_data * Parts, struct slots_manager_type * SlotsManager, struct conversions * conv);
 void petaio_readout_buffer(BigArray * array, IOTableEntry * ent, struct conversions * conv, struct part_manager_type * PartManager, struct slots_manager_type * SlotsManager);
