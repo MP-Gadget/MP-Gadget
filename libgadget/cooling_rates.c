@@ -528,7 +528,8 @@ recomb_alphaHep(double temp)
         case Verner96:
             return _Verner96alphaHep(temp);
         case Badnell06:
-            return _Verner96Fit(temp, 1.818E-10, 0.7492, 10.17, 2.786e6);
+            /*He+ still has an electron, so this uses the fit for low charge ions*/
+            return _Verner96Fit(temp, 5.235E-11, 0.6988 + 0.0829*exp(-1.682e5/temp), 7.301, 4.475e6);
         default:
             endrun(3, "Recombination rate not supported\n");
     }
@@ -575,7 +576,8 @@ recomb_alphaHepp(double temp)
         case Verner96:
             return _Verner96Fit(temp, 1.891e-10, 0.7524, 9.370, 2.774e6);
         case Badnell06:
-            return _Verner96Fit(temp, 5.235E-11, 0.6988 + 0.0829*exp(-1.682e5/temp), 7.301, 4.475e6);
+            /*A bare nucleus, so this is close to 2 * recomb_alphaHp(temp/4)*/
+            return _Verner96Fit(temp, 1.818E-10, 0.7492, 10.17, 2.786e6);
         default:
             endrun(3, "Recombination rate not supported\n");
     }
