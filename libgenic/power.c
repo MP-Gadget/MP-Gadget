@@ -192,13 +192,21 @@ void parse_transfer(int i, double k, char * line, struct table *out_tab, int * I
 {
     int j;
     int ncols = NumCol - 1; /* The first column k is already read in read_power_table. */
-    /* Detect dark energy fluid perturbations.*/
-    int defld = 0;
-    if(NumCol > 22)
-        defld = 1;
-    else if(NumCol > 24)
-        endrun(2,"Transfer function has %d columns, expected maximum 22!\n", NumCol);
-    int nnu = round((ncols - 15 - defld *2)/2);
+    /* CLASS writes one d_ncdm and one t_ncdm column per massive neutrino species, and d_fld and t_fld
+     * if there is a dark energy fluid, so NumCol = 16 + 2 * nnu + 2 * defld. Take nnu from the
+     * species with nonzero mass, then detect the fluid. Detecting both from NumCol alone is ambiguous:
+     * one massive species with a fluid has the same count as two without.
+     * massive[c] is the MP-Gadget species of CLASS ncdm column c. This assumes the CLASS m_ncdm are the
+     * nonzero masses in MNu order, as written by tools/make_class_power.py.*/
+    int nnu = 0;
+    int massive[NUSPECIES];
+    for(j = 0; j < NUSPECIES; j++)
+        if(CP->MNu[j] > 0)
+            massive[nnu++] = j;
+    const int defld = (NumCol - 16 - 2 * nnu) / 2;
+    if(NumCol != 16 + 2 * nnu + 2 * defld || defld < 0 || defld > 1)
+        endrun(2, "Transfer function has %d columns, expected %d (no fluid) or %d (fluid) for %d massive neutrino species.\n",
+               NumCol, 16 + 2 * nnu, 18 + 2 * nnu, nnu);
 
     double * transfers = (double *) mymalloc("transfers", sizeof(double) * ncols);
     k = log10(k);
@@ -234,23 +242,27 @@ void parse_transfer(int i, double k, char * line, struct table *out_tab, int * I
      * */
     out_tab->logD[DELTA_BAR][i] = -1*transfers[1];
     out_tab->logD[DELTA_CDM][i] = -1*transfers[2];
-    /*This should be the weighted average sum of the three neutrino species*/
+    /* The neutrino rows are the density-weighted mean over the massive species.
+     * Weight CLASS column j by the density of its own MP-Gadget species, massive[j], and normalise by
+     * the sum of those weights. Massless species have no ncdm column and must not enter the weights.*/
     const _omega_nu * Onu = &CP->ONu;
+    double onu = 0;
     out_tab->logD[DELTA_NU][i] = 0;
-    /* The DE fluid moves the neutrinos up one*/
-    for(j=0; j < nnu; j++)
-        out_tab->logD[DELTA_NU][i] += -1*transfers[4+j+defld] * omega_nu_single(Onu, InitTime, j);
-    const double onu = get_omega_nu(&CP->ONu, InitTime);
-    /*Should be weighted by omega_nu*/
-    out_tab->logD[DELTA_NU][i] /= onu;
-    /*h_prime is entry 8 + nnu. t_b is 12 + nnu, t_ncdm[2] is 13 + nnu * 2.*/
+    out_tab->logD[VEL_NU][i] = 0;
+    for(j=0; j < nnu; j++) {
+        const double wnu = omega_nu_single(Onu, InitTime, massive[j]);
+        /* The DE fluid moves the neutrinos up one*/
+        out_tab->logD[DELTA_NU][i] += -1*transfers[4+j+defld] * wnu;
+        out_tab->logD[VEL_NU][i] += transfers[14 + nnu + defld * 2 + j] * wnu;
+        onu += wnu;
+    }
+    if(nnu > 0) {
+        out_tab->logD[DELTA_NU][i] /= onu;
+        out_tab->logD[VEL_NU][i] /= onu;
+    }
+    /*h_prime is entry 8 + nnu. t_b is 12 + nnu, t_ncdm[j] is 14 + nnu + j (each shifted by the DE fluid).*/
     out_tab->logD[VEL_BAR][i] = transfers[12+nnu + defld];
     out_tab->logD[VEL_CDM][i] = transfers[8+nnu + defld] * 0.5;
-    out_tab->logD[VEL_NU][i] = 0;
-    for(j=0; j < nnu; j++)
-        out_tab->logD[VEL_NU][i] += transfers[14 + nnu + defld * 2 + j] * omega_nu_single(Onu, InitTime, j);
-    /*Should be weighted by omega_nu*/
-    out_tab->logD[VEL_NU][i] /= onu;
     myfree(transfers);
 }
 
@@ -352,7 +364,9 @@ init_transfer_table(int ThisTask, double InitTime, const struct power_params * c
 
     /*Now normalise the velocity transfer functions: divide by a * hubble, where hubble is the hubble function in Mpc^-1, so H0/c*/
     const double fac = InitTime * hubble_function(CP, InitTime)/CP->Hubble * 100 * CP->HubbleParam/(LIGHTCGS / 1e5);
-    const double onu = get_omega_nu(&CP->ONu, InitTime)*pow(InitTime,3);
+    /* Only the massive species are matter. Massless species are radiation (CLASS N_ur), and counting them
+     * here makes T_tot, the matter transfer function, too small, so every density and velocity row is too large.*/
+    const double onu = get_omega_nu_massive(&CP->ONu, InitTime)*pow(InitTime,3);
     double meangrowth[VEL_TOT-VEL_BAR+1] = {0};
     /* At this point the transfer table contains: (3,4,5) t_b, 0.5 * h_prime, t_ncdm.
      * After, if t_cdm = 0.5 h_prime / (a H(a) / H0 /c) we need:
