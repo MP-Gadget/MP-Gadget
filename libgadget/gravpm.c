@@ -440,7 +440,8 @@ potential_transfer(PetaPM * pm, int64_t k2, int kpos[3], pfft_complex *value)
     powerspectrum_add_mode(ps, k2, kpos, value, f, pm->Nmesh);
     if(k2 == 0) {
         if(GravPM.CP->MassiveNuLinRespOn) {
-            const double MtotbyMcdm = GravPM.CP->Omega0/(GravPM.CP->Omega0 - pow(GravPM.Time,3)*get_omega_nu_nopart(&(GravPM.CP->ONu), GravPM.Time));
+            /* Only massive neutrinos are matter: massless species are radiation.*/
+            const double MtotbyMcdm = GravPM.CP->Omega0/(GravPM.CP->Omega0 - pow(GravPM.Time,3)*get_omega_nu_massive_nopart(&(GravPM.CP->ONu), GravPM.Time));
             ps->Norm *= MtotbyMcdm*MtotbyMcdm;
         }
         /* Remove zero mode corresponding to the mean.*/

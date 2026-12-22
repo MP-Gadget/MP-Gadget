@@ -167,6 +167,8 @@ static void test_get_omega_nu_massive(void **state) {
         assert_true(fabs(get_omega_nu_massive(&omnu, a) - massive) < 1e-6*massive);
         assert_true(fabs(get_omega_nu(&omnu, a) - massive - 2*omega_nu_single(&omnu, a, 0)) < 1e-6*get_omega_nu(&omnu, a));
     }
+    /*Without particle neutrinos the nopart version is the same*/
+    assert_true(fabs(get_omega_nu_massive_nopart(&omnu, 0.5) / get_omega_nu_massive(&omnu, 0.5) - 1) < 1e-12);
     /*With every species massive the two agree, including degenerate species*/
     double MNu2[3] = {0.1, 0.1, 0.1};
     init_omega_nu(&omnu, MNu2, 0.01, 0.7,T_CMB0);

@@ -35,9 +35,10 @@ void init_cosmology(Cosmology * CP, const double TimeBegin, const struct UnitSys
 
     CP->OmegaCDM = CP->Omega0 - CP->OmegaBaryon;
     /* Neutrinos will be included in Omega0, if massive.
-     * This ensures that OmegaCDM contains only non-relativistic species.*/
+     * This ensures that OmegaCDM contains only non-relativistic species.
+     * Massless species are radiation and are not part of Omega0.*/
     if(CP->MNu[0] + CP->MNu[1] + CP->MNu[2] > 0) {
-        CP->OmegaCDM -= get_omega_nu(&CP->ONu, 1);
+        CP->OmegaCDM -= get_omega_nu_massive(&CP->ONu, 1);
     }
 
     /*With slightly relativistic massive neutrinos, for consistency we need to include radiation.

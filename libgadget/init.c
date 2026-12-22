@@ -228,7 +228,7 @@ void check_omega(struct part_manager_type * PartManager, Cosmology * CP, int gen
     for(i = 0; i<6; i++)
         omegas[i] /= massnorm;
 
-    double omeganu = get_omega_nu_nopart(&CP->ONu, 1);
+    double omeganu = get_omega_nu_massive_nopart(&CP->ONu, 1);
     /*Add the density for analytically follows massive neutrinos*/
     if(CP->MassiveNuLinRespOn)
         omega += omeganu;

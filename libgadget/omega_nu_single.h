@@ -124,6 +124,9 @@ double get_omega_nu(const _omega_nu * const omnu, const double a);
  * Unlike get_omega_nu, this excludes massless species, which are radiation.*/
 double get_omega_nu_massive(const _omega_nu * const omnu, const double a);
 
+/** Return the density in the neutrino species with nonzero mass at scale factor a, excluding active particles.*/
+double get_omega_nu_massive_nopart(const _omega_nu * const omnu, const double a);
+
 /** Return the total matter density in neutrinos at scale factor a , excluding active particles.*/
 double get_omega_nu_nopart(const _omega_nu * const omnu, const double a);
 

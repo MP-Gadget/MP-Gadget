@@ -79,6 +79,14 @@ double get_omega_nu_massive(const _omega_nu * const omnu, const double a)
         return rhonu/omnu->rhocrit;
 }
 
+/* Return the density in the neutrino species with nonzero mass, excluding that in active particles.*/
+double get_omega_nu_massive_nopart(const _omega_nu * const omnu, const double a)
+{
+    double omega_nu = get_omega_nu_massive(omnu, a);
+    double part_nu = get_omega_nu_massive(omnu, 1) * particle_nu_fraction(&omnu->hybnu, a, 0) / (a*a*a);
+    return omega_nu - part_nu;
+}
+
 /* Return the total matter density in neutrinos, excluding that in active particles.*/
 double get_omega_nu_nopart(const _omega_nu * const omnu, const double a)
 {
