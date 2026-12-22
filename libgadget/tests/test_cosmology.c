@@ -20,6 +20,10 @@ double get_omega_nu(const _omega_nu * omnu, const double a)
 {
     return 0;
 }
+double get_omega_nu_massive(const _omega_nu * omnu, const double a)
+{
+    return 0;
+}
 double get_omega_nu_nopart(const _omega_nu * omnu, const double a)
 {
     return 0;
