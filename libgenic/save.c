@@ -97,7 +97,8 @@ void compute_mass(double * mass, int64_t TotNumPartCDM, int64_t TotNumPartGas, i
         OmegaCDM -= CP->OmegaBaryon;
     }
     if(CP->MNu[0] + CP->MNu[1] + CP->MNu[2] > 0) {
-        double OmegaNu = get_omega_nu(&CP->ONu, 1);
+        /* Only massive species are in Omega0: massless species are radiation.*/
+        double OmegaNu = get_omega_nu_massive(&CP->ONu, 1);
         OmegaCDM -= OmegaNu;
         if(TotNuPart > 0) {
             mass[2] = nufrac * OmegaNu * OmegatoMass / TotNuPart;

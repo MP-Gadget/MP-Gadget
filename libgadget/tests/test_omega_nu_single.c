@@ -154,6 +154,27 @@ static void test_get_omega_nu(void **state) {
     assert_true(fabs(get_omega_nu(&omnu, 0.5) - total) < 1e-6*total);
 }
 
+static void test_get_omega_nu_massive(void **state) {
+    /*Massless species count in get_omega_nu but not in get_omega_nu_massive*/
+    _omega_nu omnu;
+    double MNu[3] = {0, 0, 0.05};
+    init_omega_nu(&omnu, MNu, 0.01, 0.7,T_CMB0);
+    double atimes[3] = {0.01, 0.1, 1};
+    int i;
+    for(i = 0; i < 3; i++) {
+        const double a = atimes[i];
+        double massive = omega_nu_single(&omnu, a, 2);
+        assert_true(fabs(get_omega_nu_massive(&omnu, a) - massive) < 1e-6*massive);
+        assert_true(fabs(get_omega_nu(&omnu, a) - massive - 2*omega_nu_single(&omnu, a, 0)) < 1e-6*get_omega_nu(&omnu, a));
+    }
+    /*Without particle neutrinos the nopart version is the same*/
+    assert_true(fabs(get_omega_nu_massive_nopart(&omnu, 0.5) / get_omega_nu_massive(&omnu, 0.5) - 1) < 1e-12);
+    /*With every species massive the two agree, including degenerate species*/
+    double MNu2[3] = {0.1, 0.1, 0.1};
+    init_omega_nu(&omnu, MNu2, 0.01, 0.7,T_CMB0);
+    assert_true(fabs(get_omega_nu_massive(&omnu, 0.5) / get_omega_nu(&omnu, 0.5) - 1) < 1e-12);
+}
+
 static void test_get_omegag(void **state) {
     /*Check that we get the right answer from get_omegag*/
     _omega_nu omnu;
@@ -200,6 +221,7 @@ int main(void) {
         cmocka_unit_test(test_omega_nu_init_degenerate),
         cmocka_unit_test(test_omega_nu_init_nondeg),
         cmocka_unit_test(test_get_omega_nu),
+        cmocka_unit_test(test_get_omega_nu_massive),
         cmocka_unit_test(test_get_omegag),
         cmocka_unit_test(test_omega_nu_single_exact),
         cmocka_unit_test(test_nufrac_low),

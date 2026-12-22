@@ -65,6 +65,27 @@ double get_omega_nu(const _omega_nu * const omnu, const double a)
         return rhonu/omnu->rhocrit;
 }
 
+/* Return the density in the neutrino species with nonzero mass.
+ * Massless species are radiation (N_ur in CLASS): they belong in the expansion rate, not in matter weights.*/
+double get_omega_nu_massive(const _omega_nu * const omnu, const double a)
+{
+        double rhonu=0;
+        int mi;
+        for(mi=0; mi<NUSPECIES; mi++) {
+            if(omnu->nu_degeneracies[mi] > 0 && omnu->RhoNuTab[mi].mnu > 0){
+                 rhonu += omnu->nu_degeneracies[mi] * rho_nu(&omnu->RhoNuTab[mi], a, omnu->kBtnu);
+            }
+        }
+        return rhonu/omnu->rhocrit;
+}
+
+/* Return the density in the neutrino species with nonzero mass, excluding that in active particles.*/
+double get_omega_nu_massive_nopart(const _omega_nu * const omnu, const double a)
+{
+    double omega_nu = get_omega_nu_massive(omnu, a);
+    double part_nu = get_omega_nu_massive(omnu, 1) * particle_nu_fraction(&omnu->hybnu, a, 0) / (a*a*a);
+    return omega_nu - part_nu;
+}
 
 /* Return the total matter density in neutrinos, excluding that in active particles.*/
 double get_omega_nu_nopart(const _omega_nu * const omnu, const double a)

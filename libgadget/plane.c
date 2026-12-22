@@ -67,7 +67,7 @@ plane_particle_omega_source(const Cosmology * CP, const double atime)
 {
     double omega_source = CP->Omega0;
     if(CP->MassiveNuLinRespOn)
-        omega_source -= pow(atime, 3) * get_omega_nu_nopart(&CP->ONu, atime);
+        omega_source -= pow(atime, 3) * get_omega_nu_massive_nopart(&CP->ONu, atime);
     if(omega_source <= 0)
         endrun(1, "Non-positive particle matter density for potential plane: OmegaSource = %g\n", omega_source);
     return omega_source;

@@ -484,7 +484,7 @@ void init_neutrinos_lra(const int nk_in, const double TimeTransfer, const double
    d_tot->light = LIGHTCGS * UnitTime_in_s/UnitLength_in_cm;
    d_tot->delta_nu_prefac = 1.5 *Omega0 * HUBBLE * HUBBLE * pow(UnitTime_in_s,2)/d_tot->light;
    /*Matter fraction excluding neutrinos*/
-   d_tot->Omeganonu = Omega0 - get_omega_nu(omnu, 1);
+   d_tot->Omeganonu = Omega0 - get_omega_nu_massive(omnu, 1);
 }
 
 /*Begin functions that do the actual computation of the neutrino power spectra.

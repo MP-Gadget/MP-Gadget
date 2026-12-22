@@ -1254,7 +1254,7 @@ get_long_range_timestep_dloga(const double atime, const Cosmology * CP, const in
         /* In practice usually FastParticleType == 2
             * so this doesn't matter. */
         else if (type == 2) {
-            omega = get_omega_nu(&CP->ONu, 1);
+            omega = get_omega_nu_massive(&CP->ONu, 1);
         } else {
             omega = CP->OmegaCDM;
         }
